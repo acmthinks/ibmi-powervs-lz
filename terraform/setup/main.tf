@@ -119,11 +119,11 @@ resource "ibm_iam_access_group_policy" "catalog_management_policy" {
 ###############################################################################
 # Service: User Management
 # Resource: All
-# Role(s): VpnAdministrator (Service), Administrator (Platform)
+# Role(s): VPN Administrator (Service), Administrator (Platform)
 ###############################################################################
 resource "ibm_iam_access_group_policy" "user_management_policy" {
     access_group_id = ibm_iam_access_group.administrators.id
-    roles   = ["VpnAdministrator", "Administrator"]
+    roles   = ["VPN Administrator", "Administrator"]
 
     resources {
         service = "user-management"
