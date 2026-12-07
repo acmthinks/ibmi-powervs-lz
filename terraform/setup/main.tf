@@ -116,6 +116,33 @@ resource "ibm_iam_access_group_policy" "catalog_management_policy" {
     }
 }
 
+###############################################################################
+# Service: User Management
+# Resource: All
+# Role(s): VpnAdministrator (Service), Administrator (Platform)
+###############################################################################
+resource "ibm_iam_access_group_policy" "user_management_policy" {
+    access_group_id = ibm_iam_access_group.administrators.id
+    roles   = ["VpnAdministrator", "Administrator"]
+
+    resources {
+        service = "user-management"
+    }
+}
+
+###############################################################################
+# Service: IBM Cloud Support Center (tickets for Advanced/Premium support)
+# Resource: All
+# Role(s): Administrator (Platform)
+###############################################################################
+resource "ibm_iam_access_group_policy" "support_center_policy" {
+    access_group_id = ibm_iam_access_group.administrators.id
+    roles   = ["Administrator"]
+
+    resources {
+        service = "support"
+    }
+}
 
 ##
 ## https://cloud.ibm.com/docs/ibmi-managed-powervs?topic=ibmi-managed-powervs-access
