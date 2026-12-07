@@ -131,6 +131,20 @@ resource "ibm_iam_access_group_policy" "user_management_policy" {
 }
 
 ###############################################################################
+# Service: Access Group Management
+# Resource: All
+# Role(s): Administrator (Platform)
+###############################################################################
+resource "ibm_iam_access_group_policy" "access_group_policy" {
+    access_group_id = ibm_iam_access_group.administrators.id
+    roles   = ["Administrator"]
+
+    resources {
+        service = "iam-groups"
+    }
+}
+
+###############################################################################
 # Service: IBM Cloud Support Center (tickets for Advanced/Premium support)
 # Resource: All
 # Role(s): Administrator (Platform)
