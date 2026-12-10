@@ -423,6 +423,54 @@ resource "ibm_iam_authorization_policy" "vpn_server_to_secrets_manager" {
 }
 
 ###############################################################################
+## Virtual Private Endpoint (VPE) for the private-only Secrets Manager instance
+##
+## Lets an administrator reach the Secrets Manager API (for example to sign
+## certificate signing requests with the Secrets Manager CLI) from a laptop that
+## is connected to the Client to Site VPN. Secrets Manager stays private-only.
+##
+## This only creates the endpoint and its security group. The VPN server route
+## that sends traffic to the endpoint is NOT created here, so the live VPN
+## server is unchanged.
+##
+## Security Group: secrets-vpe-sg
+## Rules:
+##  Direction | Protocol | Remote                      | Port
+##  inbound   | TCP      | VPN server private IP /32   | 443
+###############################################################################
+resource "ibm_is_security_group" "secrets_vpe_sg" {
+  name           = "secrets-vpe-sg"
+  vpc            = ibm_is_vpc.edge_vpc.id
+  resource_group = data.ibm_resource_group.resource_group.id
+}
+
+resource "ibm_is_security_group_rule" "secrets_vpe_rule_https_from_vpn" {
+  name      = "inbound-allow-tcp-443-from-vpn-server"
+  group     = ibm_is_security_group.secrets_vpe_sg.id
+  direction = "inbound"
+  remote    = "${ibm_is_vpn_server.vpn_server.private_ips[0].address}/32"
+  protocol  = "tcp"
+  port_min  = 443
+  port_max  = 443
+}
+
+resource "ibm_is_virtual_endpoint_gateway" "secrets_vpe" {
+  name            = join("-", [var.prefix, "secrets-vpe"])
+  vpc             = ibm_is_vpc.edge_vpc.id
+  resource_group  = data.ibm_resource_group.resource_group.id
+  security_groups = [ibm_is_security_group.secrets_vpe_sg.id]
+  target {
+    crn           = data.ibm_resource_instance.secrets_manager.crn
+    resource_type = "provider_cloud_service"
+  }
+  # one reserved IP in the VPN server subnet
+  ips {
+    subnet = ibm_is_subnet.vpn_server_subnet.id
+    name   = join("-", [var.prefix, "secrets-vpe-ip"])
+  }
+}
+
+###############################################################################
 ###############################################################################
 ##########
 ########## Transit Gateway setup

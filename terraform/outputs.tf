@@ -182,3 +182,8 @@ output "message" {
 
     EOM
 }
+
+output "secrets_vpe_ip" {
+  description = "Private IP of the Secrets Manager VPE, and the /etc/hosts line an administrator needs (once the VPN server route to this IP exists)"
+  value       = "${ibm_is_virtual_endpoint_gateway.secrets_vpe.ips[0].address} ${data.ibm_resource_instance.secrets_manager.guid}.private.${var.region}.secrets-manager.appdomain.cloud"
+}
