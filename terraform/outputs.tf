@@ -117,12 +117,57 @@ output "message" {
 
            ssh -i ~/.ssh/id_ed25519 QSECOFR@${ibm_pi_instance.powervs_instance.pi_network[0].ip_address}
 
+           QSECOFR over SSH is fine for administration. Do NOT use QSECOFR for IBM Bob (see 3e).
+
+       3e. Create a profile for IBM Bob. The profile name must NOT start with the letter Q.
+
+           IBM Bob connects through Code for IBM i, which uses Mapepire for its database connection.
+           In testing, SSH to QSECOFR worked, but Mapepire refused QSECOFR with "Connection refused by
+           built-in security rule", so Bob had no active IBM i connection. A profile whose name does not
+           start with Q connected normally. The rule appears to refuse profile names that start with Q
+           (Mapepire documents user rules, including an example that denies names starting with Q).
+           Use a profile such as your own initials or a team name (for example ACRAWFORD or BOB01),
+           never a Q profile.
+
+           Passwords must be at least 15 characters (see 2b) and must not contain the profile name.
+           Avoid shell and CL special characters in the password. Keep the single quotes (') so the
+           password keeps its case.
+
+           Sign on to 5250 (or the console) as QSECOFR and run, replacing <profile> and the password:
+
+           CRTUSRPRF USRPRF(<profile>) PASSWORD('<password of 15 or more characters>') PWDEXP(*NO) USRCLS(*PGMR) SPCAUT(*NONE) INLPGM(*NONE) INLMNU(*SIGNOFF) LMTCPB(*NO) TEXT('IBM Bob developer') AUT(*EXCLUDE)
+
+           This profile has no special authorities. Give it only the access it needs, for example with
+           GRTOBJAUT on the libraries it will work in. Do not give it *ALLOBJ just to make Bob work.
+
+           Then install the profile's SSH public key. The profile's key is separate from the QSECOFR key in 3a.
+           The .ssh directory and authorized_keys must be owned by the profile, and the home directory must
+           not be group or world writable, or sshd (StrictModes) rejects the key:
+
+           CALL QP2TERM
+           mkdir -p /home/<profile>/.ssh
+           echo '<contents of the profile public key file, for example ~/.ssh/id_ed25519.pub>' >> /home/<profile>/.ssh/authorized_keys
+           chown -R <profile> /home/<profile>/.ssh
+           chmod 700 /home/<profile> /home/<profile>/.ssh
+           chmod 600 /home/<profile>/.ssh/authorized_keys
+           ssh-keygen -lf /home/<profile>/.ssh/authorized_keys
+
+           As in 3a, a 5250 session wraps long lines. If the fingerprint does not match
+           "ssh-keygen -lf ~/.ssh/id_ed25519.pub" on your workstation, rewrite the key in short pieces.
+
+           Test from your workstation (while connected to OpenVPN):
+
+           ssh -i ~/.ssh/id_ed25519 <profile>@${ibm_pi_instance.powervs_instance.pi_network[0].ip_address}
+
        4. Launch your local IDE, IBM Bob. Connect to the PowerVS LPAR with the folowing:
            Host or IP Address: ${ibm_pi_instance.powervs_instance.pi_network[0].ip_address}
            Port (SSH): 22
-           Username: QSECOFR
+           Username: <the profile from 3e>. Do NOT use QSECOFR or any profile that starts with Q.
            Private Key: <upload the private key file, i.e. id_ed25519 from your local workstation)
            Key Passphrase (stored): <your passphrase for your private key file>
+
+           If IBM Bob reports "Connection refused by built-in security rule", the profile name starts
+           with Q. Create and use a profile as described in 3e.
 
        5. Shutting down safely. Stopping or restarting the instance from the PowerVS console,
            the IBM Cloud API or Terraform can power off the LPAR without a normal IBM i shutdown.
