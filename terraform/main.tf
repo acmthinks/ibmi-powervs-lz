@@ -470,6 +470,17 @@ resource "ibm_is_virtual_endpoint_gateway" "secrets_vpe" {
   }
 }
 
+## VPN Server route -- translate (SNAT) traffic for the Secrets Manager VPE
+## The VPE only accepts traffic from inside the VPC, so the VPN server rewrites
+## the source of client traffic to the VPE address to its own private IP.
+## Only the VPE address (/32) is affected.
+resource "ibm_is_vpn_server_route" "vpn_server_route_secrets_vpe" {
+  vpn_server    = ibm_is_vpn_server.vpn_server.vpn_server
+  destination   = "${ibm_is_virtual_endpoint_gateway.secrets_vpe.ips[0].address}/32"
+  action        = "translate"
+  name          = "translate-secrets-vpe"
+}
+
 ###############################################################################
 ###############################################################################
 ##########
